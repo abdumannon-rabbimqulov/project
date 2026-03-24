@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Messages - Kwork{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <h2 class="mb-4">Messages</h2>
+    
+    {% if conversations %}
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="list-group">
+                {% for conversation in conversations %}
+                <a href="{% url 'messaging:conversation_detail' conversation.id %}" class="list-group-item list-group-item-action">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">
+                                {{ conversation.get_other_participant|default:"Deleted User" }}
+                            </h6>
+                            {% if conversation.messages.last %}
+                            <small class="text-muted">{{ conversation.messages.last.content|truncatewords:10 }}</small>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted">{{ conversation.updated_at|date:"M d" }}</small>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> You don't have any conversations yet.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

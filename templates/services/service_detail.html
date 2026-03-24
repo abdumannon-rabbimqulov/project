@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ service.title }} - Kwork{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row">
+        <!-- Service Images -->
+        <div class="col-lg-6 mb-4">
+            <div id="serviceCarousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    {% for image in images %}
+                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <img src="{{ image.image.url }}" class="d-block w-100" alt="Service image" style="height: 400px; object-fit: cover;">
+                    </div>
+                    {% empty %}
+                    <div class="carousel-item active">
+                        <div class="d-flex align-items-center justify-content-center" style="height: 400px; background-color: #f5f5f5;">
+                            <i class="fas fa-image fa-5x text-muted"></i>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if images.count > 1 %}
+                <button class="carousel-control-prev" type="button" data-bs-target="#serviceCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#serviceCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Service Details -->
+        <div class="col-lg-6">
+            <h1>{{ service.title }}</h1>
+            
+            <div class="mb-3">
+                <span class="badge badge-primary">{{ service.category.name }}</span>
+                <span class="badge bg-secondary">{{ service.get_status_display }}</span>
+            </div>
+            
+            <div class="mb-4">
+                {% if service.average_rating %}
+                <span class="rating">
+                    <i class="fas fa-star"></i> {{ service.average_rating|floatformat:1 }} 
+                    <span class="text-muted">({{ service.total_reviews }} reviews)</span>
+                </span>
+                {% else %}
+                <span class="text-muted">No reviews yet</span>
+                {% endif %}
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="card-title mb-3">${{ service.price }}</h3>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-calendar text-primary"></i> 
+                            <strong>Delivery:</strong> {{ service.delivery_time }} days
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-redo text-primary"></i> 
+                            <strong>Revisions:</strong> {{ service.revisions }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-shopping-cart text-primary"></i> 
+                            <strong>Orders:</strong> {{ service.total_orders }}
+                        </li>
+                    </ul>
+                    
+                    {% if user.is_authenticated and not is_owner %}
+                    <a href="{% url 'orders:create_order' service.slug %}" class="btn btn-primary btn-lg w-100">Order Now</a>
+                    {% elif is_owner %}
+                    <div class="btn-group w-100" role="group">
+                        <a href="{% url 'services:edit_service' service.slug %}" class="btn btn-outline-primary">Edit</a>
+                        <a href="{% url 'services:delete_service' service.slug %}" class="btn btn-outline-danger">Delete</a>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'users:login' %}" class="btn btn-primary btn-lg w-100">Login to Order</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Freelancer Info -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        {% if service.freelancer.avatar %}
+                        <img src="{{ service.freelancer.avatar.url }}" class="rounded-circle me-3" width="60" height="60">
+                        {% else %}
+                        <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; background-color: #f5f5f5;">
+                            <i class="fas fa-user fa-2x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h5 class="mb-0">
+                                <a href="{% url 'users:profile' service.freelancer.username %}" class="text-decoration-none">
+                                    {{ service.freelancer.first_name|default:service.freelancer.username }}
+                                </a>
+                            </h5>
+                            <small class="text-muted">@{{ service.freelancer.username }}</small>
+                        </div>
+                    </div>
+                    <p class="text-muted">{{ service.freelancer.bio }}</p>
+                    <div class="mb-3">
+                        <strong>Rating:</strong> 
+                        <span class="rating">
+                            <i class="fas fa-star"></i> {{ service.freelancer.average_rating|floatformat:1 }}
+                            <span class="text-muted">({{ service.freelancer.total_reviews }})</span>
+                        </span>
+                    </div>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'messaging:start_conversation' service.freelancer.username %}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-envelope"></i> Message
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Description -->
+    <div class="row mt-5">
+        <div class="col-lg-8">
+            <h3>About This Service</h3>
+            <p>{{ service.description }}</p>
+        </div>
+    </div>
+    
+    <!-- Reviews -->
+    {% if reviews %}
+    <div class="row mt-5">
+        <div class="col-lg-8">
+            <h3>Reviews ({{ reviews.count }})</h3>
+            {% for review in reviews %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-0">{{ review.reviewer.first_name|default:review.reviewer.username }}</h6>
+                            <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <span class="rating">
+                            <i class="fas fa-star"></i> {{ review.rating }}/5
+                        </span>
+                    </div>
+                    <p class="mb-0">{{ review.comment }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

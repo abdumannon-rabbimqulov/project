@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Browse Services - Kwork{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">Filters</h5>
+                    
+                    <form method="get" id="filterForm">
+                        <div class="mb-3">
+                            <label class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" value="{{ search_query }}" placeholder="Search services...">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <select name="category" class="form-select">
+                                <option value="">All Categories</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" {% if request.GET.category|stringformat:"s" == category.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Price Range</label>
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="number" name="min_price" class="form-control" placeholder="Min" step="0.01">
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="max_price" class="form-control" placeholder="Max" step="0.01">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Rating</label>
+                            <select name="rating" class="form-select">
+                                <option value="">All ratings</option>
+                                <option value="4">4+ stars</option>
+                                <option value="3">3+ stars</option>
+                                <option value="2">2+ stars</option>
+                                <option value="1">1+ stars</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Sort By</label>
+                            <select name="sort" class="form-select">
+                                <option value="-created_at">Newest</option>
+                                <option value="price">Price: Low to High</option>
+                                <option value="-price">Price: High to Low</option>
+                                <option value="-average_rating">Highest Rated</option>
+                                <option value="-total_orders">Most Popular</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Services Grid -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Services</h2>
+                {% if search_query %}
+                <span class="badge bg-primary">Search: {{ search_query }}</span>
+                {% endif %}
+            </div>
+            
+            {% if services %}
+            <div class="row g-4">
+                {% for service in services %}
+                <div class="col-md-6">
+                    <div class="card service-card h-100">
+                        {% if service.images.first %}
+                        <img src="{{ service.images.first.image.url }}" class="card-img-top service-image" alt="{{ service.title }}">
+                        {% else %}
+                        <div class="card-img-top service-image d-flex align-items-center justify-content-center">
+                            <i class="fas fa-image fa-3x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ service.title }}</h5>
+                            <p class="card-text text-muted small">{{ service.description|truncatewords:20 }}</p>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="badge badge-primary">${{ service.price }}</span>
+                                {% if service.average_rating %}
+                                <span class="rating">
+                                    <i class="fas fa-star"></i> {{ service.average_rating|floatformat:1 }} ({{ service.total_reviews }})
+                                </span>
+                                {% else %}
+                                <span class="text-muted small">No reviews yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <img src="{% if service.freelancer.avatar %}{{ service.freelancer.avatar.url }}{% else %}https://via.placeholder.com/32{% endif %}" 
+                                     class="rounded-circle" width="24" height="24">
+                                {{ service.freelancer.first_name|default:service.freelancer.username }}
+                            </small>
+                            <a href="{% url 'services:service_detail' service.slug %}" class="btn btn-sm btn-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">First</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Previous</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Next</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">Last</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No services found matching your criteria.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

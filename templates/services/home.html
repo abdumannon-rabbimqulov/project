@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Kwork - Freelance Marketplace{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1>Find Freelancers for Any Job</h1>
+                <p>Connect with talented professionals and get your projects done on time and on budget.</p>
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control form-control-lg" placeholder="What do you need done?" id="searchInput">
+                    <button class="btn btn-light btn-lg" type="button">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <i class="fas fa-rocket" style="font-size: 120px; color: rgba(255,255,255,0.2);"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Categories Section -->
+    <section class="mb-5">
+        <h2 class="mb-4">Popular Categories</h2>
+        <div class="row g-3">
+            {% for category in categories %}
+            <div class="col-md-3 col-sm-6">
+                <a href="{% url 'services:service_list' %}?category={{ category.id }}" class="card text-decoration-none text-dark h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-{{ category.icon }} fa-3x mb-3" style="color: var(--primary-color);"></i>
+                        <h5 class="card-title">{{ category.name }}</h5>
+                        <p class="card-text text-muted small">{{ category.description }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Featured Services -->
+    {% if featured_services %}
+    <section class="mb-5">
+        <h2 class="mb-4">Featured Services</h2>
+        <div class="row g-4">
+            {% for service in featured_services %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card service-card">
+                    {% if service.images.first %}
+                    <img src="{{ service.images.first.image.url }}" class="card-img-top service-image" alt="{{ service.title }}">
+                    {% else %}
+                    <div class="card-img-top service-image d-flex align-items-center justify-content-center">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ service.title }}</h5>
+                        <p class="card-text text-muted small">{{ service.description|truncatewords:15 }}</p>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge badge-primary">${{ service.price }}</span>
+                            {% if service.average_rating %}
+                            <span class="rating">
+                                <i class="fas fa-star"></i> {{ service.average_rating|floatformat:1 }} ({{ service.total_reviews }})
+                            </span>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'services:service_detail' service.slug %}" class="btn btn-primary btn-sm w-100">View Details</a>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <small class="text-muted">
+                            <img src="{% if service.freelancer.avatar %}{{ service.freelancer.avatar.url }}{% else %}https://via.placeholder.com/32{% endif %}" 
+                                 class="rounded-circle" width="24" height="24" alt="{{ service.freelancer.username }}">
+                            {{ service.freelancer.first_name|default:service.freelancer.username }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Latest Services -->
+    {% if latest_services %}
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Latest Services</h2>
+            <a href="{% url 'services:service_list' %}" class="btn btn-outline-primary">View All</a>
+        </div>
+        <div class="row g-4">
+            {% for service in latest_services %}
+            <div class="col-lg-3 col-md-6">
+                <div class="card service-card">
+                    {% if service.images.first %}
+                    <img src="{{ service.images.first.image.url }}" class="card-img-top service-image" alt="{{ service.title }}">
+                    {% else %}
+                    <div class="card-img-top service-image d-flex align-items-center justify-content-center">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ service.title|truncatewords:5 }}</h5>
+                        <p class="card-text text-muted small">{{ service.description|truncatewords:10 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge badge-primary">${{ service.price }}</span>
+                            {% if service.average_rating %}
+                            <span class="rating">
+                                <i class="fas fa-star"></i> {{ service.average_rating|floatformat:1 }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <a href="{% url 'services:service_detail' service.slug %}" class="btn btn-sm btn-primary w-100">View</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- CTA Section -->
+    <section class="bg-light p-5 rounded mb-5">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h3>Ready to start your project?</h3>
+                <p class="text-muted">Browse thousands of services or post your project to get bids from freelancers.</p>
+            </div>
+            <div class="col-lg-4 text-end">
+                {% if user.is_authenticated %}
+                    {% if user.is_freelancer %}
+                    <a href="{% url 'services:create_service' %}" class="btn btn-primary btn-lg">Create Service</a>
+                    {% else %}
+                    <a href="{% url 'services:service_list' %}" class="btn btn-primary btn-lg">Browse Services</a>
+                    {% endif %}
+                {% else %}
+                <a href="{% url 'users:register' %}" class="btn btn-primary btn-lg">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
